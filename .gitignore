@@ -1,0 +1,15 @@
+# Undo files
+undo/
+
+# Swap files
+*.swp
+*.swo
+
+# Session files
+Session.vim
+
+# Local config (user overrides)
+lua/local.lua
+
+# Plugin compiled files
+plugin/packer_compiled.lua
