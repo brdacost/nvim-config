@@ -9,6 +9,19 @@ local vglobal = vim.g
 vglobal.netrw_banner = 0
 vglobal.netrw_winsize = 20
 vglobal.netrw_liststyle = 0
+-- Neovim Configs for proper clipboard management
+vglobal.clipboard = {
+  name = 'WslClipboard',
+  copy = {
+    ['+'] = 'clip.exe',
+    ['*'] = 'clip.exe',
+  },
+  paste = {
+    ['+'] = 'powershell.exe -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))',
+    ['*'] = 'powershell.exe -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))',
+  },
+  cache_enabled = 0,
+}
 
 -- General (N)VIM configs (vim options)
 local vopts = vim.o

@@ -1,12 +1,56 @@
+--[[
+## IMPORTANT:
+Mason can only install tools that exist in its registry.
+`prettier` vs `prettierd`, `sql-formatter` vs `sql_formatter`
+The Mason name and the conform/nvim-lint name don't always match exactly.
+If a name fails to install, run `:Mason`, search for the tool, and copy the exact package name
+into `ensure_installed`.
+]]
 return {
   {
     "mason-org/mason.nvim",
+    cmd = "Mason",
+    build = ":MasonUpdate",
+    opts = {},
   },
   {
     "mason-org/mason-lspconfig.nvim",
     dependencies = {
       "mason-org/mason.nvim",
       "neovim/nvim-lspconfig",
+    },
+    opts = {
+      ensure_installed = {
+        "lua_ls",
+        "ts_ls",
+        "pyright",
+        "html",
+        "cssls",
+        "eslint",
+        "bashls",
+        "jsonls",
+      },
+    },
+  },
+  {
+    "WhoIsSethDaniel/mason-tool-installer.nvim",
+    dependencies = { "mason-org/mason.nvim" },
+    opts = {
+      ensure_installed = {
+        -- Linters (nvim-lint)
+        "eslint_d",
+        "ruff",
+        "shellcheck",
+        -- Formatters (conform.nvim)
+        "stylua",
+        "black",
+        "isort",
+        "prettierd",
+        "prettier",
+        "shfmt",
+        "sql-formatter",
+      },
+      run_on_start = true,
     },
   },
   {
@@ -127,16 +171,29 @@ return {
         sh = { "shellcheck" },
       }
 
-      vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
+      -- The fix: skip linting unless the current buffer's filetype actually has a linter configured AND its binary exists.
+      local function lint_current_buffer()
+        local linters = lint.linters_by_ft[vim.bo.filetype]
+        if not linters then return end
+        for _, name in ipairs(linters) do
+          local linter = lint.linters[name]
+          local cmd = type(linter) == "table" and linter.cmd or nil
+          if type(cmd) == "function" then cmd = cmd() end
+          if cmd and vim.fn.executable(cmd) == 1 then
+            lint.try_lint(name)
+          else
+            -- debugging print
+            print("linter not found for " .. name)
+          end
+        end
+      end
+
+      vim.api.nvim_create_autocmd({ "BufWritePost", "InsertLeave" }, {
         group = vim.api.nvim_create_augroup("lint", { clear = true }),
-        callback = function()
-          lint.try_lint()
-        end,
+        callback = lint_current_buffer,
       })
 
-      vim.keymap.set("n", "<leader>cl", function()
-        lint.try_lint()
-      end, { desc = "Trigger linting" })
+      vim.keymap.set("n", "<leader>cl", lint_current_buffer, { desc = "Trigger linting" })
     end,
   },
 }
