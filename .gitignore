@@ -13,3 +13,6 @@ lua/local.lua
 
 # Plugin compiled files
 plugin/packer_compiled.lua
+
+# Images, binaries and other local assets
+assets/
